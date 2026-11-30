@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VSA Stakeholder Sociogram &amp; Filter Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --vsa-blue: #00263E;
+      --vsa-blue-light: #0A3A5C;
+      --vsa-gold: #F4B220;
+      --vsa-gold-hover: #E09F10;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    /* Custom scrollbar for filter lists and data table */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .vsa-node-group {
+      cursor: grab;
+      transition: filter 0.15s ease;
+    }
+    .vsa-node-group:active {
+      cursor: grabbing;
+    }
+    .vsa-node-group:hover circle {
+      filter: drop-shadow(0 4px 10px rgba(0, 38, 62, 0.28));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Branding Header -->
+  <header class="bg-[#00263E] text-white shadow-lg border-b-4 border-[#F4B220]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#F4B220] text-[#00263E] font-extrabold text-lg flex items-center justify-center shadow-inner shrink-0">
+          VSA
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            VSA Stakeholder Sociogram
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Interactive Stakeholder Filter Dashboard &amp; Network Visualization
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Live Count Badge -->
+        <div id="countBadge" class="px-3.5 py-2 rounded-xl bg-[#0A3A5C] border border-[#F4B220]/40 text-sm font-semibold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#F4B220] inline-block"></span>
+          <span>Showing <strong id="visibleCount" class="text-[#F4B220]">21</strong> of <strong id="totalCount">21</strong> Stakeholders</span>
+        </div>
+
+        <!-- Reset All Filters Button -->
+        <button id="resetAllBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-[#F4B220] hover:bg-[#E09F10] active:scale-[0.99] text-[#00263E] font-bold text-sm shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset All Filters
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter Dashboard Section -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-bold text-[#00263E] flex items-center gap-2">
+            <svg class="w-5 h-5 text-[#F4B220]" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V3z" clip-rule="evenodd" />
+            </svg>
+            Dataset Filters (Multi-Select)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Select one or more options within any column (OR within column, AND across columns). Leave unchecked for All.
+          </p>
+        </div>
+        <div id="activeFilterSummary" class="text-xs font-medium text-slate-500">
+          No active filters (showing full register)
+        </div>
+      </div>
+
+      <!-- 8 Multi-Select Filter Dropdowns Grid -->
+      <div id="filterGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Sociogram Visualization Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#00263E]/10 text-[#00263E] mb-1">
+            Live Network Sociogram
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#00263E]">
+            Impact, Interest Type &amp; Relationship Maturity
+          </h2>
+          <p class="text-xs text-slate-500">
+            Drag any stakeholder node to reposition. Hover over nodes for full details. Peer lines appear when both stakeholders are visible.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="resetLayoutBtn" type="button"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:border-[#00263E] text-slate-700 hover:text-[#00263E] text-xs font-semibold transition cursor-pointer">
+            Reset Layout
+          </button>
+          <button id="exportSvgBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-[#00263E] hover:bg-[#0A3A5C] text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 text-[#F4B220]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download SVG
+          </button>
+          <button id="exportPngBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-[#F4B220] hover:bg-[#E09F10] text-[#00263E] text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download PNG
+          </button>
+        </div>
+      </div>
+
+      <!-- SVG Canvas Wrapper -->
+      <div class="relative w-full bg-slate-50/70 rounded-2xl border border-slate-200 overflow-hidden">
+        <svg id="sociogramSvg" viewBox="0 0 960 720" class="w-full h-auto max-h-[720px] select-none block" xmlns="http://www.w3.org/2000/svg">
+          <!-- Rendered dynamically via JS -->
+        </svg>
+
+        <!-- Empty State Overlay -->
+        <div id="emptySociogramState" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-3 font-bold text-xl">!</div>
+          <h3 class="text-base font-bold text-[#00263E]">No Stakeholders Match Your Current Filters</h3>
+          <p class="text-sm text-slate-500 max-w-md mt-1 mb-4">Try clearing one or more filter dropdowns to bring stakeholders back into view.</p>
+          <button type="button" onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-[#F4B220] text-[#00263E] font-bold text-xs shadow cursor-pointer">
+            Reset All Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Legend Box (Replicating Reference Plot) -->
+      <div class="mt-4 rounded-xl border border-slate-300 bg-white p-4 shadow-2xs">
+        <div class="mb-3 pb-2.5 border-b border-slate-200 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-[#00263E]/10 text-[#00263E] font-bold">
+            Distance from VSA = Geo Affiliation (Inner: Eastern Shore &rarr; Outer: International)
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+
+          <!-- Column 1: Node Size -->
+          <div class="pt-1 md:pt-0">
+            <h3 class="text-xs font-bold text-[#00263E] mb-3 text-center">
+              Node Size (Impact = Inf &times; Int)
+            </h3>
+            <div class="flex items-end justify-around px-2">
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="inline-block rounded-full bg-[#D8DEE4] border-[1.5px] border-[#00263E]" style="width: 24px; height: 24px;"></span>
+                <span class="text-xs font-semibold text-slate-700">3</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="inline-block rounded-full bg-[#D8DEE4] border-[1.5px] border-[#00263E]" style="width: 31px; height: 31px;"></span>
+                <span class="text-xs font-semibold text-slate-700">9</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="inline-block rounded-full bg-[#D8DEE4] border-[1.5px] border-[#00263E]" style="width: 38px; height: 38px;"></span>
+                <span class="text-xs font-semibold text-slate-700">16</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="inline-block rounded-full bg-[#D8DEE4] border-[1.5px] border-[#00263E]" style="width: 44px; height: 44px;"></span>
+                <span class="text-xs font-semibold text-slate-700">20</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Line Style & Width (Maturity) -->
+          <div class="pt-4 md:pt-0 md:pl-6">
+            <h3 class="text-xs font-bold text-[#00263E] mb-2.5 text-center">
+              Line Style &amp; Width (Maturity)
+            </h3>
+            <div class="space-y-1.5 max-w-[230px] mx-auto text-xs">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold text-slate-700">1: Non-existent</span>
+                <span class="italic text-slate-400">No line</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold text-slate-700">2: Emerging</span>
+                <svg width="64" height="8"><line x1="0" y1="4" x2="64" y2="4" stroke="#334155" stroke-width="2.5" stroke-dasharray="3,5" /></svg>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold text-slate-700">3: Growing</span>
+                <svg width="64" height="8"><line x1="0" y1="4" x2="64" y2="4" stroke="#334155" stroke-width="2.5" /></svg>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold text-slate-700">4: Established</span>
+                <svg width="64" height="8"><line x1="0" y1="4" x2="64" y2="4" stroke="#334155" stroke-width="4.5" /></svg>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold text-slate-700">5: Strong</span>
+                <svg width="64" height="10"><line x1="0" y1="5" x2="64" y2="5" stroke="#334155" stroke-width="7" /></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 3: Line Color (Interest Type) -->
+          <div class="pt-4 md:pt-0 md:pl-6">
+            <h3 class="text-xs font-bold text-[#00263E] mb-2.5 text-center">
+              Line Color (Interest Type)
+            </h3>
+            <div class="space-y-1.5 max-w-[210px] mx-auto text-xs">
+              <div class="flex items-center gap-3">
+                <svg width="52" height="8"><line x1="0" y1="4" x2="52" y2="4" stroke="#2E9E5B" stroke-width="3.5" /></svg>
+                <span class="font-semibold text-slate-700">Supportive</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <svg width="52" height="8"><line x1="0" y1="4" x2="52" y2="4" stroke="#F4B220" stroke-width="3.5" /></svg>
+                <span class="font-semibold text-slate-700">Ambivalent</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <svg width="52" height="8"><line x1="0" y1="4" x2="52" y2="4" stroke="#D93829" stroke-width="3.5" /></svg>
+                <span class="font-semibold text-slate-700">Resistant</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <svg width="52" height="8"><line x1="0" y1="4" x2="52" y2="4" stroke="#7A828A" stroke-width="3.5" /></svg>
+                <span class="font-semibold text-slate-700">Unknown</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <svg width="52" height="8"><line x1="0" y1="4" x2="52" y2="4" stroke="#1E293B" stroke-width="1.3" /></svg>
+                <span class="font-semibold text-slate-700">Peer Connection</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtered Stakeholder Register Table (Strictly Allowed Columns Only) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 bg-[#00263E] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Filtered Stakeholder Register</h2>
+          <p class="text-xs text-slate-300">Displaying active stakeholder records matching your filter criteria</p>
+        </div>
+        <span id="tableCountLabel" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#F4B220] text-[#00263E] self-start sm:self-auto">
+          21 Records
+        </span>
+      </div>
+
+      <div class="overflow-x-auto max-h-[460px]">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-100 text-[#00263E] sticky top-0 z-10 border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4 font-bold min-w-[230px]">Stakeholder</th>
+              <th class="py-3 px-3 font-bold min-w-[170px]">Category</th>
+              <th class="py-3 px-3 font-bold min-w-[170px]">Strategic Pillar</th>
+              <th class="py-3 px-3 font-bold min-w-[130px]">Geo Affiliation</th>
+              <th class="py-3 px-3 font-bold min-w-[160px]">Influence Type</th>
+              <th class="py-3 px-3 font-bold text-center">Influence Level</th>
+              <th class="py-3 px-3 font-bold">Interest Type</th>
+              <th class="py-3 px-3 font-bold text-center">Interest Level</th>
+              <th class="py-3 px-3 font-bold">Relationship Maturity</th>
+            </tr>
+          </thead>
+          <tbody id="stakeholderTableBody" class="divide-y divide-slate-100">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Tooltip for Node Hover -->
+  <div id="nodeTooltip" class="fixed z-50 pointer-events-none hidden bg-[#00263E] text-white rounded-xl shadow-xl border border-[#F4B220]/60 p-3.5 max-w-xs text-xs space-y-1.5">
+    <div id="ttName" class="font-bold text-sm text-[#F4B220] leading-snug"></div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-white/15">
+      <span class="text-slate-300">Impact Score:</span>
+      <span id="ttImpact" class="font-bold text-white"></span>
+      <span class="text-slate-300">Interest Type:</span>
+      <span id="ttInterestType" class="font-semibold text-white"></span>
+      <span class="text-slate-300">Maturity:</span>
+      <span id="ttMaturity" class="font-semibold text-white"></span>
+      <span class="text-slate-300">Geo Affiliation:</span>
+      <span id="ttGeo" class="font-medium text-slate-100"></span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED VSA STAKEHOLDER REGISTER DATASET
+    // =========================================================================
+    const RAW_DATASET = [
+      {"Stakeholder":"Accomack County Building, Planning & Economic Development ","Acronym":"AC_BPED","Category":"[\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"Eastern Shore\"]","Influence Type":"[\"Decision Authority\",\"Material Influence\",\"Public Sway\"]","ID":1,"Influence Level":4,"Interest Type":"Supportive","Interest Level":4,"Relationship Maturity":4,"Stakeholder Connections":"Accomack-Northampton Planning District Commission,Local Residents,Chesapeake Bay Bridge and Tunnel Commission "},
+      {"Stakeholder":"Accomack-Northampton Planning District Commission","Acronym":"A-NPDC","Category":"[\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"1 Launch & Return\",\"4 AAM\"]","Geo Affiliation":"[\"Eastern Shore\"]","Influence Type":"[\"Decision Authority\",\"Material Influence\",\"Funding Control\",\"Public Sway\"]","ID":2,"Influence Level":4,"Interest Type":"Supportive","Interest Level":4,"Relationship Maturity":4,"Stakeholder Connections":"Accomack County Building, Planning & Economic Development ,Northampton County"},
+      {"Stakeholder":"Aerospace Academy of the Eastern Shore","Acronym":"AAES","Category":"[\"Education\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"Eastern Shore\",\"VA Region 5\"]","Influence Type":"[\"Material Influence\"]","ID":3,"Influence Level":1,"Interest Type":"Supportive","Interest Level":3,"Relationship Maturity":4,"Stakeholder Connections":"Old Dominion University Mechanical & Aerospace Engineering,Local Residents"},
+      {"Stakeholder":"Prince George’s County Public Schools Aerospace Engineering & Aviation Technology Program ","Acronym":"PGC_AEATP","Category":"[\"Education\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Other\"]","Influence Type":"[\"Material Influence\"]","ID":4,"Influence Level":1,"Interest Type":"Unknown","Interest Level":1,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Anne Arundel County Public Schools Project Lead The Way","Acronym":"AAC_PLTW","Category":"[\"Education\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"Mid-Atlantic\"]","Influence Type":"[\"Material Influence\"]","ID":5,"Influence Level":1,"Interest Type":"Unknown","Interest Level":1,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Denbigh Highschool Aviation Academy Magnet","Acronym":"DHS_AAM","Category":"[\"Education\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Material Influence\"]","ID":6,"Influence Level":1,"Interest Type":"Unknown","Interest Level":1,"Relationship Maturity":1,"Stakeholder Connections":"Old Dominion University Mechanical & Aerospace Engineering"},
+      {"Stakeholder":"Chesapeake Bay Bridge and Tunnel Commission ","Acronym":"CBBTC","Category":"[\"Government\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\"]","Geo Affiliation":"[\"Eastern Shore\",\"VA Region 5\"]","Influence Type":"[\"Decision Authority\",\"Funding Control\",\"Public Sway\"]","ID":7,"Influence Level":3,"Interest Type":"Unknown","Interest Level":1,"Relationship Maturity":1,"Stakeholder Connections":"Accomack-Northampton Planning District Commission,Accomack County Building, Planning & Economic Development ,Northampton County,Local Residents"},
+      {"Stakeholder":"Local Residents","Acronym":"LOC_RES","Category":"[\"General Public/Civil Society\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"Eastern Shore\"]","Influence Type":"[\"Public Sway\",\"Material Influence\"]","ID":8,"Influence Level":3,"Interest Type":"Ambivalent","Interest Level":2,"Relationship Maturity":3,"Stakeholder Connections":"Accomack County Building, Planning & Economic Development ,Accomack-Northampton Planning District Commission,Northampton County,Aerospace Academy of the Eastern Shore,Chesapeake Bay Bridge and Tunnel Commission "},
+      {"Stakeholder":"Eastern Virginia Regional Industrial Facility Authority","Acronym":"EVRIFA","Category":"[\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Material Influence\",\"Funding Control\",\"Public Sway\"]","ID":9,"Influence Level":2,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"Hampton Roads Executive Roundtable,Hampton Roads Alliance"},
+      {"Stakeholder":"Hampton Roads Alliance","Acronym":"HRA","Category":"[\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Funding Control\",\"Material Influence\"]","ID":10,"Influence Level":3,"Interest Type":"Unknown","Interest Level":1,"Relationship Maturity":1,"Stakeholder Connections":"Hampton Roads Executive Roundtable,Hampton Roads Planning District Commission,Accomack County Building, Planning & Economic Development ,Northampton County"},
+      {"Stakeholder":"Hampton Roads Community Foundation","Acronym":"HRCF","Category":"[\"General Public/Civil Society\",\"Education\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Other\"]","ID":11,"Influence Level":1,"Interest Type":"Unknown","Interest Level":2,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Hampton Roads Executive Roundtable","Acronym":"HRER","Category":"[\"General Public/Civil Society\",\"Financing & Economic Development\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Material Influence\",\"Public Sway\"]","ID":12,"Influence Level":3,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"Hampton Roads Alliance,Accomack County Building, Planning & Economic Development ,Northampton County"},
+      {"Stakeholder":"Hampton Roads Planning District Commission","Acronym":"HRPDC","Category":"[\"Government\",\"Financing & Economic Development\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Decision Authority\",\"Material Influence\",\"Funding Control\"]","ID":13,"Influence Level":3,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"Hampton Roads Executive Roundtable,Hampton Roads Alliance"},
+      {"Stakeholder":"Hampton University Center for Atmospheric Sciences","Acronym":"HU","Category":"[\"Education\",\"Research & Development\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Other\"]","ID":14,"Influence Level":1,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Norfolk Department of Economic Development","Acronym":"N-DED","Category":"[\"Financing & Economic Development\",\"Workforce\",\"Government\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Material Influence\",\"Funding Control\"]","ID":15,"Influence Level":3,"Interest Type":"Unknown","Interest Level":2,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Northampton County","Acronym":"NC","Category":"[\"Government\",\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"Eastern Shore\"]","Influence Type":"[\"Decision Authority\",\"Public Sway\"]","ID":16,"Influence Level":5,"Interest Type":"Unknown","Interest Level":4,"Relationship Maturity":2,"Stakeholder Connections":"Accomack-Northampton Planning District Commission,Local Residents"},
+      {"Stakeholder":"Old Dominion University Mechanical & Aerospace Engineering","Acronym":"ODU","Category":"[\"Education\",\"Workforce\",\"Research & Development\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Region 5\"]","Influence Type":"[\"Other\"]","ID":17,"Influence Level":1,"Interest Type":"Unknown","Interest Level":4,"Relationship Maturity":4,"Stakeholder Connections":"Aerospace Academy of the Eastern Shore"},
+      {"Stakeholder":"Virginia Economic Development Partnership","Acronym":"VEDP","Category":"[\"Financing & Economic Development\",\"Workforce\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA State\"]","Influence Type":"[\"Material Influence\"]","ID":18,"Influence Level":3,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Virginia Innovation Partnership Corporation","Acronym":"VIPC","Category":"[\"Financing & Economic Development\",\"General Public/Civil Society\"]","Strategic Pillar":"[\"1 Launch & Return\",\"4 AAM\"]","Geo Affiliation":"[\"VA State\"]","Influence Type":"[\"Public Sway\",\"Material Influence\"]","ID":19,"Influence Level":3,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Virginia Tech Department of Aerospace and Ocean Engineering ","Acronym":"VT","Category":"[\"Education\",\"Workforce\",\"Research & Development\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\",\"4 AAM\"]","Geo Affiliation":"[\"VA Other\"]","Influence Type":"[\"Other\"]","ID":20,"Influence Level":1,"Interest Type":"Unknown","Interest Level":3,"Relationship Maturity":1,"Stakeholder Connections":"[]"},
+      {"Stakeholder":"Wallops Island Regional Alliance","Acronym":"WIRA","Category":"[\"General Public/Civil Society\",\"Other\"]","Strategic Pillar":"[\"1 Launch & Return\",\"2 Space Transport Hub\",\"3 Space Economy\"]","Geo Affiliation":"[\"Eastern Shore\"]","Influence Type":"[\"Public Sway\"]","ID":21,"Influence Level":4,"Interest Type":"Supportive","Interest Level":4,"Relationship Maturity":4,"Stakeholder Connections":"[]"}
+    ];
+
+    const MATURITY_LABELS = {
+      1: "1 - Non-existent",
+      2: "2 - Emerging",
+      3: "3 - Growing",
+      4: "4 - Established",
+      5: "5 - Strong"
+    };
+
+    function parseArrayField(val) {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.map(v => String(v).trim()).filter(Boolean);
+      const str = String(val).trim();
+      if (!str || str === "[]") return [];
+      if (str.startsWith("[") && str.endsWith("]")) {
+        try {
+          const parsed = JSON.parse(str);
+          if (Array.isArray(parsed)) {
+            return parsed.map(v => String(v).trim()).filter(Boolean);
+          }
+        } catch (_) {}
+      }
+      return str.split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    // Normalize dataset and match comma-containing Stakeholder Connections cleanly
+    const STAKEHOLDERS = RAW_DATASET.map(row => ({
+      id: Number(row.ID),
+      stakeholder: String(row.Stakeholder || "").trim(),
+      acronym: String(row.Acronym || "").trim(),
+      category: parseArrayField(row.Category),
+      strategicPillar: parseArrayField(row["Strategic Pillar"]),
+      geoAffiliation: parseArrayField(row["Geo Affiliation"]),
+      influenceType: parseArrayField(row["Influence Type"]),
+      influenceLevel: Number(row["Influence Level"]) || 1,
+      interestType: String(row["Interest Type"] || "Unknown").trim(),
+      interestLevel: Number(row["Interest Level"]) || 1,
+      relationshipMaturity: Number(row["Relationship Maturity"]) || 1,
+      impact: (Number(row["Influence Level"]) || 1) * (Number(row["Interest Level"]) || 1),
+      rawConnections: String(row["Stakeholder Connections"] || "").trim(),
+      connections: []
+    }));
+
+    // Resolve connections robustly even when a stakeholder name contains commas
+    const sortedForMatching = [...STAKEHOLDERS].sort((a, b) => b.stakeholder.length - a.stakeholder.length);
+    STAKEHOLDERS.forEach(s => {
+      if (!s.rawConnections || s.rawConnections === "[]") return;
+      let remainder = s.rawConnections;
+      sortedForMatching.forEach(candidate => {
+        if (candidate.id === s.id) return;
+        const idx = remainder.toLowerCase().indexOf(candidate.stakeholder.toLowerCase());
+        if (idx !== -1) {
+          s.connections.push(candidate.id);
+          remainder = remainder.slice(0, idx) + " " + remainder.slice(idx + candidate.stakeholder.length);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 2. FILTER CONFIGURATION & STATE MANAGEMENT
+    // =========================================================================
+    const FILTER_COLUMNS = [
+      { key: "category",             label: "Category",              isMulti: true,  format: v => v },
+      { key: "strategicPillar",      label: "Strategic Pillar",      isMulti: true,  format: v => v },
+      { key: "geoAffiliation",       label: "Geo Affiliation",       isMulti: true,  format: v => v },
+      { key: "influenceType",        label: "Influence Type",        isMulti: true,  format: v => v },
+      { key: "influenceLevel",       label: "Influence Level",       isMulti: false, format: v => `Level ${v}` },
+      { key: "interestType",         label: "Interest Type",         isMulti: false, format: v => v },
+      { key: "interestLevel",        label: "Interest Level",        isMulti: false, format: v => `Level ${v}` },
+      { key: "relationshipMaturity", label: "Relationship Maturity", isMulti: false, format: v => MATURITY_LABELS[v] || String(v) }
+    ];
+
+    const activeFilters = {};
+    FILTER_COLUMNS.forEach(col => {
+      activeFilters[col.key] = new Set();
+    });
+
+    // Stores user-dragged coordinates so dragging persists across filter changes until Reset Layout
+    const customNodePositions = new Map();
+
+    function getUniqueOptions(col) {
+      const values = new Set();
+      STAKEHOLDERS.forEach(s => {
+        const val = s[col.key];
+        if (Array.isArray(val)) {
+          val.forEach(item => values.add(String(item)));
+        } else if (val !== undefined && val !== null && val !== "") {
+          values.add(String(val));
+        }
+      });
+      return Array.from(values).sort((a, b) => {
+        const na = Number(a), nb = Number(b);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+        return a.localeCompare(b);
+      });
+    }
+
+    function getFilteredStakeholders() {
+      return STAKEHOLDERS.filter(s => {
+        return FILTER_COLUMNS.every(col => {
+          const selected = activeFilters[col.key];
+          if (selected.size === 0) return true; // No filter applied on this column
+          const val = s[col.key];
+          if (Array.isArray(val)) {
+            return val.some(item => selected.has(String(item)));
+          }
+          return selected.has(String(val));
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. MULTI-SELECT DROPDOWN UI CONTROLS
+    // =========================================================================
+    function renderFilterControls() {
+      const grid = document.getElementById("filterGrid");
+      grid.innerHTML = "";
+
+      FILTER_COLUMNS.forEach(col => {
+        const options = getUniqueOptions(col);
+        const wrapper = document.createElement("div");
+        wrapper.className = "relative filter-dropdown-wrapper";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = `filter-btn-${col.key}`;
+        btn.className = "w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-white hover:border-[#00263E] text-left flex items-center justify-between gap-2 transition cursor-pointer";
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${col.label}</div>
+            <div id="filter-label-${col.key}" class="text-xs font-semibold text-[#00263E] truncate mt-0.5">All (${options.length})</div>
+          </div>
+          <svg class="w-4 h-4 text-slate-500 shrink-0 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        `;
+
+        const panel = document.createElement("div");
+        panel.id = `filter-panel-${col.key}`;
+        panel.className = "hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-30 p-2 max-h-64 overflow-y-auto";
+
+        const headerActions = document.createElement("div");
+        headerActions.className = "flex items-center justify-between px-2 py-1.5 mb-1 border-b border-slate-100 text-[11px]";
+        headerActions.innerHTML = `
+          <span class="font-semibold text-slate-500">${options.length} Options</span>
+          <button type="button" class="font-bold text-[#00263E] hover:text-[#E09F10] cursor-pointer" data-clear-col="${col.key}">Clear</button>
+        `;
+        panel.appendChild(headerActions);
+
+        options.forEach(opt => {
+          const itemLabel = document.createElement("label");
+          itemLabel.className = "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-xs text-slate-800 select-none";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = opt;
+          checkbox.checked = activeFilters[col.key].has(opt);
+          checkbox.className = "w-4 h-4 rounded border-slate-300 accent-[#00263E] cursor-pointer";
+
+          checkbox.addEventListener("change", () => {
+            if (checkbox.checked) {
+              activeFilters[col.key].add(opt);
+            } else {
+              activeFilters[col.key].delete(opt);
+            }
+            updateFilterButtonLabel(col, options.length);
+            applyFiltersAndRender();
+          });
+
+          const textSpan = document.createElement("span");
+          textSpan.className = "leading-snug";
+          textSpan.textContent = col.format(opt);
+
+          itemLabel.appendChild(checkbox);
+          itemLabel.appendChild(textSpan);
+          panel.appendChild(itemLabel);
+        });
+
+        headerActions.querySelector("[data-clear-col]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          activeFilters[col.key].clear();
+          panel.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+          updateFilterButtonLabel(col, options.length);
+          applyFiltersAndRender();
+        });
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = !panel.classList.contains("hidden");
+          closeAllFilterPanels();
+          if (!isOpen) {
+            panel.classList.remove("hidden");
+            btn.classList.add("border-[#00263E]", "ring-2", "ring-[#F4B220]/40", "bg-white");
+          }
+        });
+
+        panel.addEventListener("click", e => e.stopPropagation());
+
+        wrapper.appendChild(btn);
+        wrapper.appendChild(panel);
+        grid.appendChild(wrapper);
+      });
+    }
+
+    function updateFilterButtonLabel(col, totalOptions) {
+      const labelEl = document.getElementById(`filter-label-${col.key}`);
+      const btnEl = document.getElementById(`filter-btn-${col.key}`);
+      const selected = activeFilters[col.key];
+      if (!labelEl || !btnEl) return;
+
+      if (selected.size === 0) {
+        labelEl.textContent = `All (${totalOptions})`;
+        btnEl.classList.remove("bg-amber-50/70", "border-[#F4B220]");
+      } else if (selected.size === 1) {
+        const onlyVal = Array.from(selected)[0];
+        labelEl.textContent = col.format(onlyVal);
+        btnEl.classList.add("bg-amber-50/70", "border-[#F4B220]");
+      } else {
+        labelEl.textContent = `${selected.size} Selected`;
+        btnEl.classList.add("bg-amber-50/70", "border-[#F4B220]");
+      }
+    }
+
+    function closeAllFilterPanels() {
+      document.querySelectorAll('[id^="filter-panel-"]').forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll('[id^="filter-btn-"]').forEach(b => b.classList.remove("ring-2", "ring-[#F4B220]/40"));
+    }
+
+    function resetAllFilters() {
+      FILTER_COLUMNS.forEach(col => activeFilters[col.key].clear());
+      renderFilterControls();
+      applyFiltersAndRender();
+    }
+
+    document.addEventListener("click", closeAllFilterPanels);
+    document.getElementById("resetAllBtn").addEventListener("click", resetAllFilters);
+    document.getElementById("resetLayoutBtn").addEventListener("click", () => {
+      customNodePositions.clear();
+      applyFiltersAndRender();
+    });
+
+    // =========================================================================
+    // 4. SOCIOGRAM RENDERER (SVG WITH CONCENTRIC GEO AFFILIATION TIERS)
+    // =========================================================================
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const CENTER_X = 480;
+    const CENTER_Y = 360;
+    const VSA_RADIUS = 36;
+
+    // Ordered concentric geographic tiers from innermost (closest to VSA) to outermost
+    const GEO_TIERS = [
+      { key: "Eastern Shore", label: "Eastern Shore", radius: 108 },
+      { key: "VA Region 5",   label: "VA Region 5",   radius: 170 },
+      { key: "VA State",      label: "VA State",      radius: 218 },
+      { key: "VA Other",      label: "VA Other",      radius: 262 },
+      { key: "Mid-Atlantic",  label: "Mid-Atlantic",  radius: 300 },
+      { key: "National",      label: "National",      radius: 328 },
+      { key: "International", label: "International", radius: 348 }
+    ];
+
+    function getStakeholderGeoTier(stakeholder) {
+      const geos = (stakeholder.geoAffiliation || []).map(g => g.trim());
+      if (geos.length === 0) {
+        return { index: 5, tier: GEO_TIERS[5] }; // Fallback to National/Other outer tier
+      }
+
+      let bestIdx = Infinity;
+      geos.forEach(g => {
+        const lower = g.toLowerCase();
+        let idx = GEO_TIERS.findIndex(t => t.key.toLowerCase() === lower);
+        if (idx === -1) {
+          if (lower === "us" || lower === "usa" || lower.includes("national")) {
+            idx = 5; // National tier
+          } else if (lower.includes("international") || lower.includes("global")) {
+            idx = 6; // International outermost tier
+          } else {
+            idx = 5; // Any unexpected regional/other tier before International
+          }
+        }
+        if (idx < bestIdx) bestIdx = idx;
+      });
+
+      return { index: bestIdx, tier: GEO_TIERS[bestIdx] };
+    }
+
+    function getNodeRadius(impact) {
+      // Impact ranges from 1 to 25; map smoothly to radius 17px .. 36px so rings remain crisp and legible
+      const clamped = Math.max(1, Math.min(25, impact));
+      return 16 + Math.sqrt(clamped) * 3.8;
+    }
+
+    function getInterestColor(interestType) {
+      switch (interestType) {
+        case "Supportive": return "#2E8B57";
+        case "Ambivalent": return "#EAB308";
+        case "Resistant":  return "#DC2626";
+        default:           return "#6B7280"; // Unknown
+      }
+    }
+
+    function getMaturityStyle(maturity) {
+      switch (Number(maturity)) {
+        case 1: return null; // Non-existent -> No line
+        case 2: return { width: 2.5, dasharray: "3, 5" }; // Emerging -> Dotted
+        case 3: return { width: 2.8, dasharray: null };    // Growing -> Medium solid
+        case 4: return { width: 4.8, dasharray: null };    // Established -> Thicker solid
+        case 5: return { width: 7.2, dasharray: null };    // Strong -> Thickest solid
+        default: return null;
+      }
+    }
+
+    function computeDefaultLayout(filtered) {
+      const positions = new Map();
+      if (filtered.length === 0) return positions;
+
+      // Group stakeholders by their innermost Geo Affiliation tier
+      const tierBuckets = new Map();
+      GEO_TIERS.forEach((_, idx) => tierBuckets.set(idx, []));
+
+      filtered.forEach(s => {
+        const { index } = getStakeholderGeoTier(s);
+        tierBuckets.get(index).push(s);
+      });
+
+      // Distribute stakeholders evenly around each concentric tier circle with angular staggering
+      tierBuckets.forEach((members, tierIdx) => {
+        if (members.length === 0) return;
+
+        // Sort members deterministically by ID so positions remain stable
+        members.sort((a, b) => a.id - b.id);
+
+        const baseRadius = GEO_TIERS[tierIdx].radius;
+        const count = members.length;
+
+        // Ensure minimum arc spacing if many nodes share a tight inner ring
+        const maxNodeDiameter = Math.max(...members.map(m => getNodeRadius(m.impact) * 2));
+        const minCircumferenceNeeded = count * (maxNodeDiameter + 10);
+        const effectiveRadius = Math.max(baseRadius, minCircumferenceNeeded / (2 * Math.PI));
+
+        // Stagger starting angle per tier so nodes on neighboring rings don't align on the same spoke
+        const angleOffset = -Math.PI / 2 + (tierIdx * 0.42);
+
+        members.forEach((s, idx) => {
+          if (customNodePositions.has(s.id)) {
+            positions.set(s.id, customNodePositions.get(s.id));
+          } else {
+            const angle = angleOffset + (2 * Math.PI * idx) / count;
+            positions.set(s.id, {
+              x: CENTER_X + effectiveRadius * Math.cos(angle),
+              y: CENTER_Y + effectiveRadius * Math.sin(angle)
+            });
+          }
+        });
+      });
+
+      return positions;
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function renderSociogram(filtered) {
+      const svg = document.getElementById("sociogramSvg");
+      const emptyOverlay = document.getElementById("emptySociogramState");
+      svg.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyOverlay.classList.remove("hidden");
+        return;
+      }
+      emptyOverlay.classList.add("hidden");
+
+      const positions = computeDefaultLayout(filtered);
+      const visibleIds = new Set(filtered.map(s => s.id));
+
+      // Layer groups for clean z-ordering:
+      // 0. Concentric Geo Affiliation guide rings & labels (bottom-most)
+      // 1. Peer connection arcs
+      // 2. VSA radial relationship lines
+      // 3. Central VSA hub
+      // 4. Stakeholder nodes (top)
+      const geoRingsLayer = createSvgEl("g", { id: "geo-rings-layer" });
+      const peerLayer = createSvgEl("g", { id: "peer-edges-layer" });
+      const vsaEdgeLayer = createSvgEl("g", { id: "vsa-edges-layer" });
+      const hubLayer = createSvgEl("g", { id: "vsa-hub-layer" });
+      const nodeLayer = createSvgEl("g", { id: "stakeholder-nodes-layer" });
+
+      svg.appendChild(geoRingsLayer);
+      svg.appendChild(peerLayer);
+      svg.appendChild(vsaEdgeLayer);
+      svg.appendChild(hubLayer);
+      svg.appendChild(nodeLayer);
+
+      // 0. Render Subtle Concentric Geo Affiliation Guide Circles & Tier Labels
+      GEO_TIERS.forEach((tier, idx) => {
+        const ringCircle = createSvgEl("circle", {
+          cx: CENTER_X,
+          cy: CENTER_Y,
+          r: tier.radius,
+          fill: "none",
+          stroke: idx === 0 ? "#94A3B8" : "#CBD5E1",
+          "stroke-width": idx === 0 || idx === GEO_TIERS.length - 1 ? "1.3" : "1",
+          "stroke-dasharray": "4, 4",
+          "stroke-opacity": "0.85"
+        });
+        geoRingsLayer.appendChild(ringCircle);
+
+        // Place subtle pill/text label along the top-right diagonal of each ring
+        const labelAngle = -Math.PI / 4; // 45 deg upper-right
+        const lx = CENTER_X + tier.radius * Math.cos(labelAngle);
+        const ly = CENTER_Y + tier.radius * Math.sin(labelAngle);
+
+        const labelText = createSvgEl("text", {
+          x: (lx + 4).toFixed(1),
+          y: (ly - 3).toFixed(1),
+          fill: "#64748B",
+          "font-family": "Inter, sans-serif",
+          "font-weight": "600",
+          "font-size": "9.5",
+          "letter-spacing": "0.02em"
+        });
+        labelText.textContent = tier.label;
+        geoRingsLayer.appendChild(labelText);
+      });
+
+      // 1. Undirected Peer Connection Lines (only if BOTH endpoints are in filtered set)
+      const drawnPairs = new Set();
+      filtered.forEach(s => {
+        s.connections.forEach(targetId => {
+          if (!visibleIds.has(targetId) || targetId === s.id) return;
+          const pairKey = s.id < targetId ? `${s.id}-${targetId}` : `${targetId}-${s.id}`;
+          if (drawnPairs.has(pairKey)) return;
+          drawnPairs.add(pairKey);
+
+          const p1 = positions.get(s.id);
+          const p2 = positions.get(targetId);
+          if (!p1 || !p2) return;
+
+          // Compute a graceful quadratic Bezier control point bowed slightly away from the VSA center
+          const midX = (p1.x + p2.x) / 2;
+          const midY = (p1.y + p2.y) / 2;
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+
+          // Unit normal vector
+          let nx = -dy / dist;
+          let ny = dx / dist;
+
+          // Orient normal away from (CENTER_X, CENTER_Y) so arcs curve around the hub like the reference plot
+          const toCenterX = CENTER_X - midX;
+          const toCenterY = CENTER_Y - midY;
+          if (nx * toCenterX + ny * toCenterY > 0) {
+            nx = -nx;
+            ny = -ny;
+          }
+
+          const curveOffset = Math.min(55, dist * 0.18);
+          const ctrlX = midX + nx * curveOffset;
+          const ctrlY = midY + ny * curveOffset;
+
+          const path = createSvgEl("path", {
+            d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+            fill: "none",
+            stroke: "#1E293B",
+            "stroke-width": "1.25",
+            "stroke-opacity": "0.8"
+          });
+          peerLayer.appendChild(path);
+        });
+      });
+
+      // 2. VSA-to-Stakeholder Lines
+      filtered.forEach(s => {
+        const maturityStyle = getMaturityStyle(s.relationshipMaturity);
+        if (!maturityStyle) return; // Maturity 1 = No line
+
+        const pos = positions.get(s.id);
+        const color = getInterestColor(s.interestType);
+
+        const lineAttrs = {
+          x1: CENTER_X,
+          y1: CENTER_Y,
+          x2: pos.x.toFixed(1),
+          y2: pos.y.toFixed(1),
+          stroke: color,
+          "stroke-width": maturityStyle.width,
+          "stroke-linecap": "round"
+        };
+        if (maturityStyle.dasharray) {
+          lineAttrs["stroke-dasharray"] = maturityStyle.dasharray;
+        }
+
+        const line = createSvgEl("line", lineAttrs);
+        vsaEdgeLayer.appendChild(line);
+      });
+
+      // 3. Central VSA Hub Node
+      const vsaCircle = createSvgEl("circle", {
+        cx: CENTER_X,
+        cy: CENTER_Y,
+        r: VSA_RADIUS,
+        fill: "#F8FAFC",
+        stroke: "#00263E",
+        "stroke-width": "3"
+      });
+      const vsaGoldRing = createSvgEl("circle", {
+        cx: CENTER_X,
+        cy: CENTER_Y,
+        r: VSA_RADIUS - 4,
+        fill: "none",
+        stroke: "#F4B220",
+        "stroke-width": "1.5"
+      });
+      const vsaText = createSvgEl("text", {
+        x: CENTER_X,
+        y: CENTER_Y + 6,
+        "text-anchor": "middle",
+        fill: "#00263E",
+        "font-family": "Inter, sans-serif",
+        "font-weight": "800",
+        "font-size": "18"
+      });
+      vsaText.textContent = "VSA";
+      hubLayer.appendChild(vsaCircle);
+      hubLayer.appendChild(vsaGoldRing);
+      hubLayer.appendChild(vsaText);
+
+      // 4. Stakeholder Nodes
+      filtered.forEach(s => {
+        const pos = positions.get(s.id);
+        const radius = getNodeRadius(s.impact);
+
+        const group = createSvgEl("g", {
+          class: "vsa-node-group",
+          transform: `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`
+        });
+
+        const circle = createSvgEl("circle", {
+          cx: 0,
+          cy: 0,
+          r: radius.toFixed(1),
+          fill: "#D8DEE4",
+          stroke: "#00263E",
+          "stroke-width": "2"
+        });
+
+        // Fit Acronym cleanly inside circle
+        const maxTextWidth = radius * 1.72;
+        const baseFontSize = Math.min(13.5, Math.max(8.5, radius * 0.42));
+        const estimatedWidth = s.acronym.length * baseFontSize * 0.62;
+        const fontSize = estimatedWidth > maxTextWidth
+          ? Math.max(7.5, baseFontSize * (maxTextWidth / estimatedWidth))
+          : baseFontSize;
+
+        const label = createSvgEl("text", {
+          x: 0,
+          y: (fontSize * 0.36).toFixed(1),
+          "text-anchor": "middle",
+          fill: "#0F172A",
+          "font-family": "Inter, sans-serif",
+          "font-weight": "800",
+          "font-size": fontSize.toFixed(1)
+        });
+        label.textContent = s.acronym;
+
+        group.appendChild(circle);
+        group.appendChild(label);
+        nodeLayer.appendChild(group);
+
+        // Tooltip & Drag Interaction
+        attachNodeInteractions(group, s, svg);
+      });
+    }
+
+    function attachNodeInteractions(group, stakeholder, svg) {
+      const tooltip = document.getElementById("nodeTooltip");
+      let isDragging = false;
+
+      group.addEventListener("mouseenter", (e) => {
+        if (isDragging) return;
+        document.getElementById("ttName").textContent = `${stakeholder.stakeholder} (${stakeholder.acronym})`;
+        document.getElementById("ttImpact").textContent = `${stakeholder.impact} (${stakeholder.influenceLevel} × ${stakeholder.interestLevel})`;
+        document.getElementById("ttInterestType").textContent = stakeholder.interestType;
+        document.getElementById("ttMaturity").textContent = MATURITY_LABELS[stakeholder.relationshipMaturity];
+        document.getElementById("ttGeo").textContent = stakeholder.geoAffiliation.join(", ");
+        tooltip.classList.remove("hidden");
+        moveTooltip(e);
+      });
+
+      group.addEventListener("mousemove", (e) => {
+        if (!isDragging) moveTooltip(e);
+      });
+
+      group.addEventListener("mouseleave", () => {
+        tooltip.classList.add("hidden");
+      });
+
+      // Pointer drag to reposition node smoothly
+      group.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isDragging = true;
+        tooltip.classList.add("hidden");
+        group.setPointerCapture(e.pointerId);
+
+        const onPointerMove = (moveEvent) => {
+          if (!isDragging) return;
+          const pt = svg.createSVGPoint();
+          pt.x = moveEvent.clientX;
+          pt.y = moveEvent.clientY;
+          const ctm = svg.getScreenCTM();
+          if (!ctm) return;
+          const svgPt = pt.matrixTransform(ctm.inverse());
+
+          const clampedX = Math.max(44, Math.min(916, svgPt.x));
+          const clampedY = Math.max(44, Math.min(676, svgPt.y));
+          customNodePositions.set(stakeholder.id, { x: clampedX, y: clampedY });
+          renderSociogram(getFilteredStakeholders());
+        };
+
+        const onPointerUp = (upEvent) => {
+          isDragging = false;
+          try { group.releasePointerCapture(upEvent.pointerId); } catch (_) {}
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+        };
+
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+      });
+    }
+
+    function moveTooltip(e) {
+      const tooltip = document.getElementById("nodeTooltip");
+      const offset = 14;
+      let left = e.clientX + offset;
+      let top = e.clientY + offset;
+      if (left + 290 > window.innerWidth) left = e.clientX - 290;
+      if (top + 150 > window.innerHeight) top = e.clientY - 150;
+      tooltip.style.left = `${Math.max(8, left)}px`;
+      tooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    // =========================================================================
+    // 5. FILTERED DATA TABLE RENDERER (NO HIDDEN COLUMNS)
+    // =========================================================================
+    function renderTable(filtered) {
+      const tbody = document.getElementById("stakeholderTableBody");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 px-4 text-center text-slate-500 text-sm">
+              No stakeholder records match the active filter combination.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const interestBadges = {
+        Supportive: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        Ambivalent: "bg-amber-100 text-amber-800 border-amber-200",
+        Resistant: "bg-rose-100 text-rose-800 border-rose-200",
+        Unknown: "bg-slate-100 text-slate-700 border-slate-200"
+      };
+
+      filtered.forEach(s => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50/90 transition-colors";
+
+        const badgeCls = interestBadges[s.interestType] || interestBadges.Unknown;
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-[#00263E]">${escapeHtml(s.stakeholder)}</td>
+          <td class="py-3 px-3 text-slate-700">${s.category.map(c => `<span class="inline-block bg-slate-100 rounded-md px-1.5 py-0.5 text-[11px] mr-1 mb-1">${escapeHtml(c)}</span>`).join("")}</td>
+          <td class="py-3 px-3 text-slate-700">${s.strategicPillar.map(p => `<span class="inline-block bg-blue-50 text-[#00263E] rounded-md px-1.5 py-0.5 text-[11px] mr-1 mb-1">${escapeHtml(p)}</span>`).join("")}</td>
+          <td class="py-3 px-3 text-slate-700">${s.geoAffiliation.map(g => `<span class="inline-block bg-amber-50 text-amber-900 border border-amber-200/70 rounded-md px-1.5 py-0.5 text-[11px] mr-1 mb-1">${escapeHtml(g)}</span>`).join("")}</td>
+          <td class="py-3 px-3 text-slate-600 text-xs">${escapeHtml(s.influenceType.join(", "))}</td>
+          <td class="py-3 px-3 text-center font-bold text-[#00263E]">${s.influenceLevel}</td>
+          <td class="py-3 px-3">
+            <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeCls}">
+              ${escapeHtml(s.interestType)}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-center font-bold text-[#00263E]">${s.interestLevel}</td>
+          <td class="py-3 px-3 text-slate-700 font-medium text-xs">${escapeHtml(MATURITY_LABELS[s.relationshipMaturity])}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 6. EXPORT SOCIOGRAM AS SVG OR PNG
+    // =========================================================================
+    function getExportableSvgMarkup() {
+      const liveSvg = document.getElementById("sociogramSvg");
+      const clone = liveSvg.cloneNode(true);
+      clone.setAttribute("width", "960");
+      clone.setAttribute("height", "720");
+
+      // Add white background & title inside exported file so standalone exports look crisp
+      const bg = createSvgEl("rect", { x: 0, y: 0, width: 960, height: 720, fill: "#FFFFFF" });
+      const title = createSvgEl("text", {
+        x: 480,
+        y: 32,
+        "text-anchor": "middle",
+        fill: "#00263E",
+        "font-family": "Inter, Arial, sans-serif",
+        "font-weight": "800",
+        "font-size": "20"
+      });
+      title.textContent = "Impact, Interest Type & Relationship Maturity";
+
+      clone.insertBefore(title, clone.firstChild);
+      clone.insertBefore(bg, clone.firstChild);
+
+      const serializer = new XMLSerializer();
+      return serializer.serializeToString(clone);
+    }
+
+    document.getElementById("exportSvgBtn").addEventListener("click", () => {
+      const svgString = getExportableSvgMarkup();
+      const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VSA_Stakeholder_Sociogram.svg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("exportPngBtn").addEventListener("click", () => {
+      const svgString = getExportableSvgMarkup();
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = () => {
+        const scale = 2; // High-DPI 1920x1440 PNG
+        const canvas = document.createElement("canvas");
+        canvas.width = 960 * scale;
+        canvas.height = 720 * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+
+        canvas.toBlob(pngBlob => {
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = "VSA_Stakeholder_Sociogram.png";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(pngUrl);
+        }, "image/png");
+      };
+      img.src = url;
+    });
+
+    // =========================================================================
+    // 7. MASTER UPDATE LOOP & INITIALIZATION
+    // =========================================================================
+    function applyFiltersAndRender() {
+      const filtered = getFilteredStakeholders();
+
+      // Update counters & active filter summary
+      document.getElementById("visibleCount").textContent = filtered.length;
+      document.getElementById("totalCount").textContent = STAKEHOLDERS.length;
+      document.getElementById("tableCountLabel").textContent = `${filtered.length} Record${filtered.length === 1 ? "" : "s"}`;
+
+      const activeCols = FILTER_COLUMNS.filter(c => activeFilters[c.key].size > 0);
+      const summaryEl = document.getElementById("activeFilterSummary");
+      if (activeCols.length === 0) {
+        summaryEl.textContent = "No active filters (showing full register)";
+        summaryEl.className = "text-xs font-medium text-slate-500";
+      } else {
+        summaryEl.textContent = `Filtering by: ${activeCols.map(c => `${c.label} (${activeFilters[c.key].size})`).join(" • ")}`;
+        summaryEl.className = "text-xs font-semibold text-[#00263E]";
+      }
+
+      renderSociogram(filtered);
+      renderTable(filtered);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderFilterControls();
+      applyFiltersAndRender();
+    });
+  </script>
+</body>
+</html>
